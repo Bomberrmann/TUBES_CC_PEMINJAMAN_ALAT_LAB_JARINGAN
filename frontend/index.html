@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetLab Inventory</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Bauhaus Top Accent Stripe -->
+  <div class="bauhaus-stripe" aria-hidden="true">
+    <span class="stripe-red"></span>
+    <span class="stripe-yellow"></span>
+    <span class="stripe-blue"></span>
+    <span class="stripe-black"></span>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="bauhaus-mark" aria-hidden="true">
+          <svg width="68" height="22" viewBox="0 0 68 22" fill="none">
+            <circle cx="11" cy="11" r="9" fill="#E6392E" stroke="#121212" stroke-width="2.4" />
+            <rect x="25" y="2" width="18" height="18" fill="#1B4F9C" stroke="#121212" stroke-width="2.4" />
+            <polygon points="57,2 66,20 48,20" fill="#F5C400" stroke="#121212" stroke-width="2.4" stroke-linejoin="miter" />
+          </svg>
+        </div>
+        <h1>NETLAB INVENTORY</h1>
+      </div>
+
+      <div class="telemetry-bar">
+        <div class="telemetry-pill" id="healthPill">
+          <span class="status-dot" id="healthDot"></span>
+          <span id="healthText">Checking...</span>
+        </div>
+        <div class="telemetry-pill container-pill" id="containerPill" title="X-Handled-By / Container ID">
+          <span class="pill-label">NODE</span>
+          <code id="lastContainerId">-</code>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="btnRefreshAll" aria-label="Refresh data">
+          Sync
+        </button>
+      </div>
+    </header>
+
+    <!-- Bauhaus Modular KPI Blocks -->
+    <section class="kpi-grid" aria-label="Ringkasan">
+      <article class="kpi-card kpi-blue">
+        <span class="kpi-label">JENIS ALAT</span>
+        <div class="kpi-value" id="kpiTotalItems">0</div>
+      </article>
+
+      <article class="kpi-card kpi-white">
+        <span class="kpi-label">TOTAL UNIT</span>
+        <div class="kpi-value" id="kpiTotalUnits">0</div>
+      </article>
+
+      <article class="kpi-card kpi-yellow">
+        <span class="kpi-label">TERSEDIA</span>
+        <div class="kpi-value" id="kpiAvailableUnits">0</div>
+      </article>
+
+      <article class="kpi-card kpi-red">
+        <span class="kpi-label">DIPINJAM</span>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpiActiveLoans">0</span>
+          <span class="kpi-unit">(<span id="kpiBorrowedUnits">0</span> unit)</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Navigation & Actions -->
+    <nav class="nav-bar" aria-label="Navigasi">
+      <div class="tab-group" role="tablist">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="items">
+          Alat <span class="tab-count" id="tabCountItems">0</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="loans">
+          Peminjaman <span class="tab-count" id="tabCountLoans">0</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="cluster">
+          Cluster &amp; Tim
+        </button>
+      </div>
+
+      <div class="primary-actions">
+        <button type="button" class="btn btn-yellow" id="btnOpenBorrow">+ Pinjam</button>
+        <button type="button" class="btn btn-blue" id="btnOpenAddItem">+ Alat</button>
+      </div>
+    </nav>
+
+    <main>
+      <!-- TAB 1: Katalog Alat -->
+      <section class="panel active" id="tab-items">
+        <div class="toolbar">
+          <div class="search-box">
+            <input type="search" id="itemSearch" placeholder="Cari alat, kode, atau lokasi..." />
+          </div>
+          <div class="filter-group">
+            <select id="itemCategoryFilter" aria-label="Kategori">
+              <option value="all">Semua Kategori</option>
+              <option value="Router">Router</option>
+              <option value="Switch">Switch</option>
+              <option value="Crimping Tool">Crimping Tool</option>
+              <option value="Cable Tester">Cable Tester</option>
+              <option value="Access Point">Access Point</option>
+              <option value="Kabel & Aksesoris">Kabel &amp; Aksesoris</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+            <select id="itemAvailabilityFilter" aria-label="Status Stok">
+              <option value="all">Semua Stok</option>
+              <option value="available">Tersedia</option>
+              <option value="empty">Habis</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="itemsContainer" class="items-grid" aria-live="polite">
+          <div class="empty-state">Memuat data...</div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Peminjaman -->
+      <section class="panel" id="tab-loans">
+        <div class="toolbar">
+          <div class="search-box">
+            <input type="search" id="loanSearch" placeholder="Cari peminjam, NIM, atau alat..." />
+          </div>
+          <div class="pill-filter-group" role="group" aria-label="Filter Status">
+            <button type="button" class="pill-filter active" data-loan-status="all">Semua</button>
+            <button type="button" class="pill-filter" data-loan-status="Dipinjam">Dipinjam</button>
+            <button type="button" class="pill-filter" data-loan-status="Dikembalikan">Dikembalikan</button>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Alat</th>
+                <th>Peminjam</th>
+                <th>Kelas</th>
+                <th>Qty</th>
+                <th>Waktu</th>
+                <th>Status</th>
+                <th class="text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="loansTableBody">
+              <tr>
+                <td colspan="8" class="empty-cell">Memuat transaksi...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 3: Cluster & Tim -->
+      <section class="panel" id="tab-cluster">
+        <div class="cluster-grid">
+          <article class="card">
+            <div class="card-header">
+              <h2>Round Robin Test</h2>
+              <div class="lb-controls">
+                <select id="lbProbeCount" aria-label="Jumlah Request">
+                  <option value="6">6 req</option>
+                  <option value="12">12 req</option>
+                  <option value="20">20 req</option>
+                </select>
+                <button type="button" class="btn btn-blue btn-sm" id="btnRunLbTest">Jalankan</button>
+              </div>
+            </div>
+
+            <div id="lbSummary" class="lb-summary">
+              <span class="muted">Klik Jalankan untuk menguji distribusi <code>X-Handled-By</code>.</span>
+            </div>
+
+            <div class="table-wrapper compact">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Container ID</th>
+                    <th>X-Handled-By</th>
+                    <th>HTTP</th>
+                    <th>Latensi</th>
+                  </tr>
+                </thead>
+                <tbody id="lbLogBody">
+                  <tr>
+                    <td colspan="5" class="empty-cell">Belum ada pengujian.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <div class="side-stack">
+            <article class="card card-accent-yellow">
+              <h2>Anggota Kelompok</h2>
+              <ul class="team-list">
+                <li>
+                  <span class="team-name">Muhammad Nabil Nafis Savero</span>
+                  <code class="team-nim">101012300147</code>
+                </li>
+                <li>
+                  <span class="team-name">Muhammad Fizhuka Ihza</span>
+                  <code class="team-nim">101012330399</code>
+                </li>
+                <li>
+                  <span class="team-name">Muhamad Risho Aulia Alghifari</span>
+                  <code class="team-nim">101012300085</code>
+                </li>
+              </ul>
+              <div class="spec-meta">
+                <div><span>Volume</span><code>lab-hardware-data</code></div>
+                <div><span>API</span><code id="detectedApiBase">/</code></div>
+              </div>
+            </article>
+
+            <article class="card card-accent-blue">
+              <h2>Endpoints</h2>
+              <ul class="endpoint-list">
+                <li><span class="method m-get">GET</span><code>/health</code></li>
+                <li><span class="method m-get">GET</span><code>/items</code></li>
+                <li><span class="method m-post">POST</span><code>/items</code></li>
+                <li><span class="method m-put">PUT</span><code>/items/{id}</code></li>
+                <li><span class="method m-del">DEL</span><code>/items/{id}</code></li>
+                <li><span class="method m-post">POST</span><code>/borrow</code></li>
+                <li><span class="method m-put">PUT</span><code>/return/{id}</code></li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL 1: Tambah / Edit Alat -->
+  <div class="modal-backdrop" id="itemModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
+      <div class="modal-header modal-head-blue">
+        <h3 id="itemModalTitle">Tambah Alat</h3>
+        <button type="button" class="icon-btn" data-close-modal="itemModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="itemForm" class="modal-body">
+        <input type="hidden" id="itemIdField" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="itemNameField">Nama Alat <span class="req">*</span></label>
+            <input type="text" id="itemNameField" required minlength="2" maxlength="120" placeholder="cth: MikroTik" />
+          </div>
+          <div class="form-group">
+            <label for="itemCodeField">Kode</label>
+            <input type="text" id="itemCodeField" maxlength="32" placeholder="Otomatis jika kosong" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="itemCategoryField">Kategori <span class="req">*</span></label>
+            <select id="itemCategoryField" required>
+              <option value="Router">Router</option>
+              <option value="Switch">Switch</option>
+              <option value="Crimping Tool">Crimping Tool</option>
+              <option value="Cable Tester">Cable Tester</option>
+              <option value="Access Point">Access Point</option>
+              <option value="Kabel & Aksesoris">Kabel &amp; Aksesoris</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="itemStockField">Total Stok <span class="req">*</span></label>
+            <input type="number" id="itemStockField" required min="0" max="1000" value="5" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="itemConditionField">Kondisi</label>
+            <select id="itemConditionField">
+              <option value="Baik">Baik</option>
+              <option value="Perlu Kalibrasi">Perlu Kalibrasi</option>
+              <option value="Rusak Ringan">Rusak Ringan</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="itemLocationField">Lokasi</label>
+            <input type="text" id="itemLocationField" maxlength="80" placeholder="cth: Rak A1" value="Rak A1" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="itemDescField">Kegunaan Singkat</label>
+          <textarea id="itemDescField" rows="2" maxlength="300" placeholder="cth: Praktikum routing jaringan."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="itemModal">Batal</button>
+          <button type="submit" class="btn btn-blue" id="itemSubmitBtn">Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Pinjam Alat -->
+  <div class="modal-backdrop" id="borrowModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="borrowModalTitle">
+      <div class="modal-header modal-head-yellow">
+        <h3 id="borrowModalTitle">Pinjam Alat</h3>
+        <button type="button" class="icon-btn" data-close-modal="borrowModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="borrowForm" class="modal-body">
+        <div class="form-group">
+          <label for="borrowItemSelect">Alat <span class="req">*</span></label>
+          <select id="borrowItemSelect" required></select>
+          <small class="form-hint" id="borrowStockHint"></small>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="borrowerNameField">Nama Peminjam <span class="req">*</span></label>
+            <input type="text" id="borrowerNameField" required minlength="2" maxlength="100" placeholder="Nama lengkap" />
+          </div>
+          <div class="form-group">
+            <label for="borrowerNimField">NIM <span class="req">*</span></label>
+            <input type="text" id="borrowerNimField" required minlength="5" maxlength="24" placeholder="101012300147" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="borrowClassField">Kelas</label>
+            <input type="text" id="borrowClassField" maxlength="80" placeholder="cth: TT-47-01" />
+          </div>
+          <div class="form-group">
+            <label for="borrowQtyField">Jumlah <span class="req">*</span></label>
+            <input type="number" id="borrowQtyField" required min="1" max="100" value="1" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="borrowNotesField">Catatan</label>
+          <textarea id="borrowNotesField" rows="2" maxlength="300" placeholder="Opsional"></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="borrowModal">Batal</button>
+          <button type="submit" class="btn btn-blue" id="borrowSubmitBtn">Pinjam</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Pengembalian -->
+  <div class="modal-backdrop" id="returnModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="returnModalTitle">
+      <div class="modal-header modal-head-black">
+        <h3 id="returnModalTitle">Kembalikan Alat</h3>
+        <button type="button" class="icon-btn icon-btn-light" data-close-modal="returnModal" aria-label="Tutup">&times;</button>
+      </div>
+      <form id="returnForm" class="modal-body">
+        <input type="hidden" id="returnLoanIdField" />
+        <div class="return-summary-box" id="returnSummaryBox"></div>
+
+        <div class="form-group">
+          <label for="returnConditionField">Kondisi Kembali <span class="req">*</span></label>
+          <select id="returnConditionField" required>
+            <option value="Baik">Baik</option>
+            <option value="Perlu Kalibrasi">Perlu Kalibrasi</option>
+            <option value="Rusak Ringan">Rusak Ringan</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="returnNotesField">Catatan</label>
+          <textarea id="returnNotesField" rows="2" maxlength="300" placeholder="Opsional"></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="returnModal">Batal</button>
+          <button type="submit" class="btn btn-blue" id="returnSubmitBtn">Konfirmasi Kembali</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Konfirmasi Hapus -->
+  <div class="modal-backdrop" id="confirmModal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+      <div class="modal-header modal-head-red">
+        <h3 id="confirmModalTitle">Hapus Data</h3>
+        <button type="button" class="icon-btn icon-btn-light" data-close-modal="confirmModal" aria-label="Tutup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" class="confirm-text"></p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="confirmModal">Batal</button>
+          <button type="button" class="btn btn-red" id="confirmActionBtn">Hapus</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
