@@ -67,7 +67,7 @@ pipeline {
                                     exit /b 0
                                 )
                                 echo Menunggu Nginx siap... (%%i/5)
-                                timeout /t 3 /nobreak >nul
+                                ping -n 4 127.0.0.1 >nul
                             )
                             echo Health check gagal setelah 5 percobaan.
                             exit /b 1
