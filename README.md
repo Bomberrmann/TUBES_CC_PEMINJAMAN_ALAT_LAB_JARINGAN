@@ -1,6 +1,6 @@
 # NetLab Inventory: Sistem Peminjaman Alat Praktikum Jaringan
 
-Tugas Besar Akhir Semester (UAS) Matkul **Cloud Computing & Containerization**  
+Tugas Besar Akhir Semester (UAS) Mata kuliah **Cloud Computing & Containerization**  
 **Topik Studi Kasus No. 8:** Peminjaman Alat Praktikum Jaringan  
 **Docker Named Volume:** `lab-hardware-data`
 
