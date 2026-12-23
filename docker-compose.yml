@@ -1,0 +1,54 @@
+services:
+  backend:
+    build: ./backend
+    # Tanpa "ports" dan "container_name" supaya bisa di-scale: --scale backend=3
+    expose:
+      - "5000"
+    volumes:
+      - lab-hardware-data:/data
+    networks:
+      - app-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.28-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend:/usr/share/nginx/html:ro
+    networks:
+      - app-net
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Hanya jalan saat dipanggil: docker compose run --rm k6
+  k6:
+    image: grafana/k6:latest
+    profiles: ["test"]
+    command: run /tests/stress_test.js
+    environment:
+      BASE_URL: http://nginx
+      VUS: ${VUS:-50}
+      DURATION: ${DURATION:-30s}
+    volumes:
+      - ./tests:/tests:ro
+    networks:
+      - app-net
+
+networks:
+  app-net:
+    name: app-net
+    driver: bridge
+
+volumes:
+  lab-hardware-data:
+    name: lab-hardware-data

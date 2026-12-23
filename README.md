@@ -33,7 +33,7 @@ flowchart LR
     BN --> Vol
 ```
 
-### Struktur Direktori (Bagian Backend & Frontend)
+### Struktur Direktori
 
 ```text
 peminjaman-alat-jaringan/
@@ -41,6 +41,7 @@ peminjaman-alat-jaringan/
 │   ├── app.py                # Flask REST API (dual-route /... & /api/..., validasi, X-Handled-By)
 │   ├── database.py           # SQLite WAL persistence + transaksi atomik peminjaman & pengembalian
 │   ├── requirements.txt      # Flask & Gunicorn
+│   ├── .dockerignore         # File yang tidak ikut masuk image
 │   ├── Dockerfile            # Image Python 3.11-slim + Gunicorn + mount /data
 │   └── tests/
 │       ├── test_database.py  # Unit test pure-stdlib (tanpa dependency eksternal, cocok utk Jenkins Stage 2)
@@ -50,6 +51,11 @@ peminjaman-alat-jaringan/
 │   ├── styles.css            # Tampilan dashboard Bauhaus responsif (CSS3 murni)
 │   ├── app.js                # Klien Vanilla JS fetch() + auto-detect prefix API + uji Round Robin
 │   └── assets/               # 6 ilustrasi perangkat jaringan (mikrotik, switch, crimping-tool, lan-tester, access-point, kabel-console)
+├── nginx/
+│   └── nginx.conf            # Static UI + reverse proxy + Round Robin
+├── tests/
+│   └── stress_test.js        # Stress test Grafana k6
+├── docker-compose.yml        # backend (scalable), nginx, k6 (profile test)
 ├── .gitignore
 └── README.md
 ```
@@ -144,13 +150,34 @@ Buka browser di `http://localhost:5000` (dalam mode `python app.py`, Flask otoma
 
 ---
 
+### 4. Menjalankan Stack Docker (Nginx + N Replika Backend)
+```bash
+docker compose up -d --build --scale backend=3
+docker compose ps
+```
+Buka `http://localhost:8080`. Hentikan dengan `docker compose down` (data tetap ada di volume `lab-hardware-data`; opsi `-v` akan menghapusnya).
+
+### 5. Stress Test k6
+```bash
+docker compose up -d --scale backend=1
+docker compose run --rm k6
+
+docker compose up -d --scale backend=3
+docker compose run --rm k6
+```
+Default 50 VU selama 30 detik, dapat diubah: `docker compose run --rm -e VUS=100 -e DURATION=1m k6`.
+
+---
+
 ## Hasil Benchmark Grafana k6 (1 Replika vs N Replika)
 
-> *Bagian ini diisi oleh tim Docker/Nginx/k6 setelah menjalankan `tests/stress_test.js` melalui kontainer `grafana/k6` pada skenario 1 replika vs >= 2–3 replika.*
+Dijalankan dengan `tests/stress_test.js` melalui kontainer `grafana/k6` selama 30 detik per skenario. Beban per iterasi: 90% `GET /items` dan 10% siklus pinjam, kembali, hapus log.
 
 | Skenario | Jumlah Replika (`--scale backend=N`) | Virtual Users (VU) | Throughput (RPS) | p(95) Latency (Target < 300ms) | Error Rate (Target < 1%) |
 |---|---:|---:|---:|---:|---:|
-| Baseline | 1 Replika | *isi hasil* | *isi hasil* | *isi hasil* | *isi hasil* |
-| Scaled Out | 2–3 Replika | *isi hasil* | *isi hasil* | *isi hasil* | *isi hasil* |
+| Baseline | 1 Replika | 50 | 1.578,55 | 63,82 ms | 0,00% (0 dari 47.481) |
+| Scaled Out | 3 Replika | 50 | 3.278,44 | 48,17 ms | 0,00% (0 dari 98.678) |
 
-**Analisis Singkat:** *(Tambahkan perbandingan peningkatan RPS dan penurunan p(95) latency setelah horizontal scaling di sini.)*
+**Analisis Singkat:** Penambahan dari 1 ke 3 replika menaikkan throughput sekitar 2,08 kali (+107,7%) dan menurunkan p(95) latency sekitar 24,5%. Rata-rata latency turun dari 31,52 ms ke 15,12 ms. Kedua skenario memenuhi target p(95) < 300 ms dan error rate < 1%. Kenaikan throughput tidak mencapai 3 kali lipat. Kemungkinan penyebabnya, semua replika berbagi CPU satu komputer dan satu file SQLite yang hanya mengizinkan satu proses tulis pada satu waktu. Latency maksimum juga naik dari 1,05 detik ke 1,53 detik, sehingga sebagian kecil request tetap lambat walaupun p(95) membaik.
+
+**Kendala yang ditemukan:** Pada pengujian awal dengan 1 replika, 13,01% request gagal (6.094 dari 46.825) dengan status `502`. Log Nginx menunjukkan `connect() failed (99: Address not available)`: Nginx membuka koneksi TCP baru untuk setiap request sampai port lokalnya habis. Setelah `keepalive` diaktifkan pada blok `upstream` di `nginx/nginx.conf`, koneksi ke backend dipakai ulang dan error rate turun menjadi 0%. Tabel di atas memakai hasil setelah perbaikan.
