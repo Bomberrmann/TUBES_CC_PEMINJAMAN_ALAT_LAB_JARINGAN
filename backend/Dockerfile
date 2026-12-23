@@ -9,6 +9,7 @@ ENV PYTHONUNBUFFERED=1 \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+
 COPY database.py app.py ./
 
 # Mount point for Docker Named Volume (lab-hardware-data)
