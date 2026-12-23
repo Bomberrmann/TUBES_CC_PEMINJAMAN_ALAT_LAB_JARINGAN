@@ -33,7 +33,7 @@ SERVICE_NAME = "netlab-hardware-lending-api"
 TEAM_MEMBERS = [
     {"name": "Muhammad Nabil Nafis Savero", "nim": "101012300147"},
     {"name": "Muhammad Fizhuka Ihza", "nim": "101012330399"},
-    {"name": "Muhamad Risho Aulia Alghifari", "nim": "101012300085"},
+    {"name": "Muhamad Ridho Aulia", "nim": "101012300085"},
 ]
 
 

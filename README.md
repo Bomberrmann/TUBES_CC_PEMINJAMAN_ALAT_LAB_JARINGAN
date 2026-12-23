@@ -1,4 +1,4 @@
-# NetLab Inventory — Sistem Peminjaman Alat Praktikum Jaringan
+# NetLab Inventory: Sistem Peminjaman Alat Praktikum Jaringan
 
 Tugas Besar Akhir Semester (UAS) Mata Kuliah **Cloud Computing & Containerization**  
 **Topik Studi Kasus No. 8:** Peminjaman Alat Praktikum Jaringan  
@@ -12,9 +12,7 @@ Tugas Besar Akhir Semester (UAS) Mata Kuliah **Cloud Computing & Containerizatio
 |---:|---|---|---|
 | 1 | **Muhammad Nabil Nafis Savero** | `101012300147` | Backend REST API & Frontend UI |
 | 2 | **Muhammad Fizhuka Ihza** | `101012330399` | Docker, Nginx Load Balancer & Grafana k6 |
-| 3 | **Muhamad Risho Aulia Alghifari** | `101012300085` | CI/CD Pipeline Jenkins & Dokumentasi |
-
-> Catatan: Silakan sesuaikan kolom pembagian peran anggota lain sesuai kesepakatan tim saat menggabungkan ke repositori GitHub kelompok.
+| 3 | **Muhamad Ridho Aulia** | `101012300085` | CI/CD Pipeline Jenkins & Dokumentasi |
 
 ---
 
@@ -56,6 +54,7 @@ peminjaman-alat-jaringan/
 ├── tests/
 │   └── stress_test.js        # Stress test Grafana k6
 ├── docker-compose.yml        # backend (scalable), nginx, k6 (profile test)
+├── Jenkinsfile               # Pipeline CI/CD 4 stage (Checkout, Test, Deploy, Health Check)
 ├── .gitignore
 └── README.md
 ```
@@ -67,7 +66,7 @@ peminjaman-alat-jaringan/
 1. **Entitas `items` (Katalog Alat Praktikum Jaringan)**  
    Menyimpan stok alat lab (`MikroTik`, `Switch`, `Crimping Tool`, `Cable Tester`, `Access Point`, `Kabel Console`).  
    Memiliki `total_stock`, `available_stock`, `borrowed_stock`, dan status otomatis (`Tersedia` / `Habis Dipinjam`).
-2. **Entitas `loans` (Transaksi Peminjaman & Pengembalian)** — *Foreign Key `item_id -> items.id`*  
+2. **Entitas `loans` (Transaksi Peminjaman & Pengembalian)** (*Foreign Key `item_id -> items.id`*)  
    Menerapkan alur status **`Dipinjam` → `Dikembalikan`**:
    - **`POST /borrow`** secara atomik (`BEGIN IMMEDIATE`) memeriksa stok, mengurangi `available_stock`, dan mencatat transaksi `Dipinjam`.
    - **`PUT /return/{id}`** secara atomik mengubah status menjadi `Dikembalikan`, mencatat `returned_at` + kondisi pengembalian, dan memulihkan `available_stock`.
@@ -108,7 +107,7 @@ Agar bagian **Docker/Nginx/k6** dan **Jenkins CI/CD** langsung terhubung mulus d
 2. **Nginx Reverse Proxy & Static Frontend (`nginx.conf`)**
    - Mount `./frontend:/usr/share/nginx/html:ro` pada service `nginx` (port publik `8080:80`).
    - Upstream Round Robin ke `server backend:5000;`.
-   - Proxy route API: baik meneruskan `location /api/ { proxy_pass http://backend_cluster; }` **maupun** meneruskan langsung `location ~ ^/(health|info|items|borrow|return|loans) { proxy_pass http://backend_cluster; }` — **keduanya didukung otomatis oleh `frontend/app.js` dan `backend/app.py`**.
+   - Proxy route API: baik meneruskan `location /api/ { proxy_pass http://backend_cluster; }` **maupun** meneruskan langsung `location ~ ^/(health|info|items|borrow|return|loans) { proxy_pass http://backend_cluster; }` (**keduanya didukung otomatis oleh `frontend/app.js` dan `backend/app.py`**).
    - Header pelacak: Backend mengirim `X-Handled-By: <container_id>` (Container ID unik tiap replika). Di Nginx, pastikan header tersebut tidak dihapus (atau tambahkan `add_header X-Upstream-Addr $upstream_addr always;`).
 3. **Jenkins Stage 2 (Syntax & Integrity Test)**
    - Validasi sintaksis Python:
