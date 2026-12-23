@@ -11,8 +11,8 @@ Tugas Besar Akhir Semester (UAS) Mata Kuliah **Cloud Computing & Containerizatio
 | No | Nama Lengkap | NIM | Pembagian Peran |
 |---:|---|---|---|
 | 1 | **Muhammad Nabil Nafis Savero** | `101012300147` | Backend REST API & Frontend UI |
-| 2 | **Muhammad Fizhuka Ihza** | `101012330399` | Docker, Nginx Load Balancer & Grafana k6 *(sesuaikan peran di repo tim)* |
-| 3 | **Muhamad Risho Aulia Alghifari** | `101012300085` | CI/CD Pipeline Jenkins & Dokumentasi *(sesuaikan peran di repo tim)* |
+| 2 | **Muhammad Fizhuka Ihza** | `101012330399` | Docker, Nginx Load Balancer & Grafana k6 |
+| 3 | **Muhamad Risho Aulia Alghifari** | `101012300085` | CI/CD Pipeline Jenkins & Dokumentasi |
 
 > Catatan: Silakan sesuaikan kolom pembagian peran anggota lain sesuai kesepakatan tim saat menggabungkan ke repositori GitHub kelompok.
 
